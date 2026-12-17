@@ -27,11 +27,12 @@ function togglePassword(inputId) {
 const signupForm =
     document.getElementById("signupForm");
 
-if (signupForm) {
+async function signing() {
+    if (signupForm) {
 
     signupForm.addEventListener(
         "submit",
-        function(event) {
+        async function(event) {
 
             event.preventDefault();
 
@@ -75,8 +76,9 @@ if (signupForm) {
                 );
 
 
-            /* PASSWORD LENGTH */
+            /* VALIDATING  USER DETAILTS*/
 
+            /*validatin password*/
             if (password.length < 8) {
 
                 showMessage(
@@ -87,8 +89,6 @@ if (signupForm) {
 
                 return;
             }
-
-
             if (password.length > 64) {
                 showMessage(
                     message,
@@ -97,7 +97,6 @@ if (signupForm) {
                 );
                 return;
             }
-
             if (!/[A-Z]/.test(password)) {
                 showMessage(
                     message,
@@ -106,7 +105,6 @@ if (signupForm) {
                 );
                 return;
             }
-
             if (!/[a-z]/.test(password)) {
                 showMessage(
                     message,
@@ -115,7 +113,6 @@ if (signupForm) {
                 );
                 return;
             }
-
             if (!/[0-9]/.test(password)) {
                 showMessage(
                     message,
@@ -124,7 +121,6 @@ if (signupForm) {
                 );
                 return;
             }
-
             if (!/[^A-Za-z0-9\s]/.test(password)) {
                 showMessage(
                     message,
@@ -133,7 +129,6 @@ if (signupForm) {
                 );
                 return;
             }
-
             if (/(.)\1{4,}/.test(password)) {
                 showMessage(
                     message,
@@ -143,64 +138,29 @@ if (signupForm) {
                 return;
             }
 
-            const commonPasswords = [
-            "Password123!",
-            "Admin123!",
-            "Qwerty123!"
-            ];
-
-            if (commonPasswords.includes(password)) {
-                showMessage(
-                    message,
-                    "Password too predictable.",
-                    "error"
-                );
-                return;
-            }
-
-
-            /* PASSWORD MATCH */
-
             if (password !== confirmPassword) {
-
                 showMessage(
                     message,
                     "Passwords do not match.",
                     "error"
                 );
-
                 return;
             }
 
-
-            /* GET USERS */
-
-            let users =
-                JSON.parse(
-                    localStorage.getItem(
-                        "linkingYouAccounts"
-                    )
-                ) || [];
-
-
-            /* CHECK EMAIL */
-
-            const existingUser =
-                users.find(
-                    user => user.email === email
-                );
-
-            if (existingUser) {
-
-                showMessage(
-                    message,
-                    "An account with this email already exists.",
-                    "error"
-                );
-
-                return;
-            }
-
+            await fetch("http://localhost:5000/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                name: firstName + " " + lastName,
+                email: email,
+                userType: userType,
+                password: password,
+                online: false,
+                createdAt: new Date().toISOString()
+                })
+                });
 
             /* CREATE USER */
 
@@ -230,16 +190,6 @@ if (signupForm) {
 
             };
 
-
-            users.push(newUser);
-
-
-            localStorage.setItem(
-                "linkingYouAccounts",
-                JSON.stringify(users)
-            );
-
-
             showMessage(
                 message,
                 "Account created successfully! Redirecting...",
@@ -257,6 +207,7 @@ if (signupForm) {
         }
     );
 
+    }
 }
 
 
@@ -271,7 +222,7 @@ if (loginForm) {
 
     loginForm.addEventListener(
         "submit",
-        function(event) {
+        async function(event) {
 
             event.preventDefault();
 
@@ -292,67 +243,60 @@ if (loginForm) {
                     "loginMessage"
                 );
 
-
-            const users =
-                JSON.parse(
-                    localStorage.getItem(
-                        "linkingYouAccounts"
-                    )
-                ) || [];
-
-
-            const user =
-                users.find(
-                    account =>
-                        account.email === email &&
-                        account.password === password
-                );
-
-
-            if (!user) {
-
+            if (!email || !password) {
                 showMessage(
                     message,
-                    "Incorrect email or password.",
+                    "Invalid email or password.",
                     "error"
                 );
-
                 return;
             }
 
+            const userData = {
+                email: email,
+                password: password
+            };
 
-            /* SAVE CURRENT USER */
+            try {
+                const response = await fetch("/login" + email + "&password=" + password, {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
 
-            localStorage.setItem(
-                "currentUser",
-                JSON.stringify(user)
-            );
+                if (!response.ok) {
+                    showMessage(
+                        message,
+                        "Invalid email or password.",
+                        "error"
+                    );
+                    return;
+                }
 
+                showMessage(
+                    message,
+                    "Login successful! Redirecting...",
+                    "success"
+                );
 
-            showMessage(
-                message,
-                "Login successful! Redirecting...",
-                "success"
-            );
+                setTimeout(() => {
 
+                    window.location.href =
+                        "home.html";
 
-            /*
-                Change this to your actual
-                chat page later.
-            */
+                }, 1000);
 
-            setTimeout(() => {
-
-                window.location.href =
-                    "crud.html";
-
-            }, 1000);
-
+            } catch (error) {
+                showMessage(
+                    message,
+                    "Unable to log in. Please try again.",
+                    "error"
+                );
+            }
         }
     );
-
 }
-
 
 /* =========================
    MESSAGE
@@ -363,12 +307,10 @@ function showMessage(
     text,
     type
 ) {
-
     element.textContent = text;
 
     element.className =
         "message " + type;
-
 }
 
 
@@ -377,9 +319,7 @@ function showMessage(
 ========================= */
 
 function forgotPassword() {
-
     alert(
         "Password recovery will be connected to the backend later."
     );
-
 }
